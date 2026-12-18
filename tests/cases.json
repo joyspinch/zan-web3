@@ -1,0 +1,17 @@
+{
+  "net_proto_round22": {
+    "arc": true,
+    "out": "tests/conformance/net_proto_round22.out",
+    "src": "tests/conformance/net_proto_round22.zan"
+  },
+  "opt_wave27_core": {
+    "arc": true,
+    "out": "tests/conformance/opt_wave27_core.out",
+    "src": "tests/conformance/opt_wave27_core.zan"
+  },
+  "web3_foundation_suite": {
+    "arc": true,
+    "out": "tests/conformance/web3_foundation_suite.out",
+    "src": "tests/conformance/web3_foundation_suite.zan"
+  }
+}
