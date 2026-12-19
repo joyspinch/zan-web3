@@ -115,7 +115,7 @@ public class Address {
                 outBuf[i + 2] = (byte)c;
             }
         }
-        return NativeMemory.GetString((nint)outBuf, 0, 42);
+        return Buffer.GetString(outBuf, 0, 42);
     }
 
     // 默认 ToString 输出带 EIP-55 校验和格式

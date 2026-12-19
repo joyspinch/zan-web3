@@ -29,7 +29,7 @@ public class Abi {
         byte[] slot = new byte[32];
         if (addr != null) {
             byte[] b = addr.ToBytes();
-            NativeMemory.Copy((nint)slot + 12, (nint)b, 20);
+            Buffer.BlockCopy(b, 0, slot, 12, 20);
         }
         return slot;
     }
@@ -63,9 +63,9 @@ public class Abi {
         if (be.Length == 32) { return be; }
         byte[] slot = new byte[32];
         if (be.Length < 32) {
-            NativeMemory.Copy((nint)slot + (nint)(32 - be.Length), (nint)be, be.Length);
+            Buffer.BlockCopy(be, 0, slot, 32 - be.Length, be.Length);
         } else {
-            NativeMemory.Copy((nint)slot, (nint)be + (nint)(be.Length - 32), 32);
+            Buffer.BlockCopy(be, be.Length - 32, slot, 0, 32);
         }
         return slot;
     }
@@ -79,11 +79,11 @@ public class Abi {
         calldata[3] = 0xbb;
         if (recipient != null) {
             byte[] rb = recipient.ToBytes();
-            NativeMemory.Copy((nint)calldata + 16, (nint)rb, 20);
+            Buffer.BlockCopy(rb, 0, calldata, 16, 20);
         }
         if (amount != null) {
             byte[] ab = amount.ToBytesBE(32);
-            NativeMemory.Copy((nint)calldata + 36, (nint)ab, 32);
+            Buffer.BlockCopy(ab, 0, calldata, 36, 32);
         }
         return calldata;
     }
@@ -97,7 +97,7 @@ public class Abi {
         calldata[3] = 0x31;
         if (owner != null) {
             byte[] ob = owner.ToBytes();
-            NativeMemory.Copy((nint)calldata + 16, (nint)ob, 20);
+            Buffer.BlockCopy(ob, 0, calldata, 16, 20);
         }
         return calldata;
     }
@@ -124,7 +124,7 @@ public class Abi {
             return BigInt.FromBytesBE(data, 32);
         }
         byte[] slot = new byte[32];
-        NativeMemory.Copy((nint)slot, (nint)data + offset, 32);
+        Buffer.BlockCopy(data, offset, slot, 0, 32);
         return BigInt.FromBytesBE(slot, 32);
     }
 
@@ -138,7 +138,7 @@ public class Abi {
             return Address.Zero;
         }
         byte[] raw = new byte[20];
-        NativeMemory.Copy((nint)raw, (nint)data + offset + 12, 20);
+        Buffer.BlockCopy(data, offset + 12, raw, 0, 20);
         return new Address(raw);
     }
 
@@ -197,7 +197,7 @@ public class Abi {
 
         // 截取字符串实际字节
         byte[] strBytes = new byte[strLen];
-        NativeMemory.Copy((nint)strBytes, (nint)data + (nint)(lenSlotOffset + 32), strLen);
+        Buffer.BlockCopy(data, lenSlotOffset + 32, strBytes, 0, strLen);
         return strBytes;
     }
 

@@ -60,7 +60,7 @@ public class Rlp {
         return 1 + BigEndianLenSize(payloadLen) + payloadLen;
     }
 
-    private static int WriteList(RlpItem listItem, byte[] dst, nint dstPtr, int pos, int[] lens, RlpSizePlan plan) {
+    private static int WriteList(RlpItem listItem, byte[] dst, int pos, int[] lens, RlpSizePlan plan) {
         int payloadLen = lens[plan.readPos];
         plan.readPos = plan.readPos + 1;
         if (payloadLen <= 55) {
@@ -98,7 +98,7 @@ public class Rlp {
                             pos = WriteBigEndianLen(dst, pos + 1, blen, lol);
                         }
                         if (blen >= 16) {
-                            NativeMemory.Copy(dstPtr + (nint)pos, (nint)b, blen);
+                            Buffer.BlockCopy(b, 0, dst, pos, blen);
                         } else {
                             for (int k = 0; k < blen; k = k + 1) { dst[pos + k] = b[k]; }
                         }
@@ -106,7 +106,7 @@ public class Rlp {
                     }
                 }
             } else {
-                pos = WriteList(child, dst, dstPtr, pos, lens, plan);
+                pos = WriteList(child, dst, pos, lens, plan);
             }
         }
         return pos;
@@ -129,7 +129,7 @@ public class Rlp {
             byte[] res = new byte[1 + blen];
             res[0] = (byte)(0x80 + blen);
             if (blen >= 16) {
-                NativeMemory.Copy((nint)res + 1, (nint)bytes, blen);
+                Buffer.BlockCopy(bytes, 0, res, 1, blen);
             } else {
                 for (int i = 0; i < blen; i = i + 1) { res[1 + i] = bytes[i]; }
             }
@@ -139,7 +139,7 @@ public class Rlp {
         byte[] outb = new byte[1 + lol + blen];
         outb[0] = (byte)(0xb7 + lol);
         int offset = WriteBigEndianLen(outb, 1, blen, lol);
-        NativeMemory.Copy((nint)outb + offset, (nint)bytes, blen);
+        Buffer.BlockCopy(bytes, 0, outb, offset, blen);
         return outb;
     }
 
@@ -178,7 +178,7 @@ public class Rlp {
             }
             int ilen = item.Length;
             if (ilen >= 16) {
-                NativeMemory.Copy((nint)outb + offset, (nint)item, ilen);
+                Buffer.BlockCopy(item, 0, outb, offset, ilen);
             } else {
                 for (int j = 0; j < ilen; j = j + 1) { outb[offset + j] = item[j]; }
             }
@@ -195,7 +195,7 @@ public class Rlp {
         RlpSizePlan plan = new RlpSizePlan();
         int total = MeasureList(item, plan, 0);
         byte[] outb = new byte[total];
-        WriteList(item, outb, (nint)outb, 0, plan.lens, plan);
+        WriteList(item, outb, 0, plan.lens, plan);
         return outb;
     }
 }

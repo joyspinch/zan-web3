@@ -21,7 +21,7 @@ internal class RlpSizePlan {
         int[] cur = this.lens;
         if (slot >= cur.Length) {
             int[] grown = new int[cur.Length * 2];
-            NativeMemory.Copy((nint)grown, (nint)cur, slot * 4);
+            Array.Copy(cur, 0, grown, 0, slot);
             this.lens = grown;
         }
         this.count = slot + 1;

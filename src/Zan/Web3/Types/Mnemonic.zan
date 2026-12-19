@@ -136,18 +136,18 @@ public class Mnemonic {
         // U_1 = HMAC-SHA512(mnemonic, salt || INT_32_BE(1))
         string firstInStr = innerFirst;
         byte[] ih = Sha512.Hash(firstInStr, 128 + saltLen + 4);
-        NativeMemory.Copy((nint)outerBuf + 128, (nint)ih, 64);
+        Buffer.BlockCopy(ih, 0, outerBuf, 128, 64);
         string outStr = outerBuf;
         byte[] u = Sha512.Hash(outStr, 192);
 
         byte[] seed = new byte[64];
-        NativeMemory.Copy((nint)seed, (nint)u, 64);
+        Buffer.BlockCopy(u, 0, seed, 0, 64);
 
         string iterInStr = innerIter;
         for (int iter = 1; iter < 2048; iter = iter + 1) {
-            NativeMemory.Copy((nint)innerIter + 128, (nint)u, 64);
+            Buffer.BlockCopy(u, 0, innerIter, 128, 64);
             ih = Sha512.Hash(iterInStr, 192);
-            NativeMemory.Copy((nint)outerBuf + 128, (nint)ih, 64);
+            Buffer.BlockCopy(ih, 0, outerBuf, 128, 64);
             u = Sha512.Hash(outStr, 192);
             for (int j = 0; j < 64; j = j + 1) {
                 seed[j] = (byte)((seed[j] & 255) ^ (u[j] & 255));
@@ -165,7 +165,7 @@ public class Mnemonic {
 
         // 取种子前 32 字节作为账户私钥标量
         byte[] privKey = new byte[32];
-        NativeMemory.Copy((nint)privKey, (nint)seed, 32);
+        Buffer.BlockCopy(seed, 0, privKey, 0, 32);
 
         return Account.FromPrivateKey(privKey);
     }
