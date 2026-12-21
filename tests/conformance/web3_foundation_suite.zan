@@ -8,6 +8,16 @@ using Zan.Web3.Contracts;
 using Zan.Web3.Dex;
 using Zan.Web3.AccountAbstraction;
 
+internal class MockRpcTransport : IRpcTransport {
+    public string MockResponse = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"0x10\"}";
+    public string LastSentBody = "";
+
+    public string Send(string host, int port, bool useTls, string path, string body) {
+        LastSentBody = body;
+        return MockResponse;
+    }
+}
+
 class Program {
     static void Main() {
         // 1. Account 构建与地址派生 (私钥 d = 1)

@@ -23,8 +23,13 @@ public class JsonRpcBuilder {
                 else if (c == 8) { esc = "\\b"; }
                 else if (c == 12) { esc = "\\f"; }
                 else if (c < 32) {
-                    string hx = "0123456789abcdef";
-                    esc = "\\u00" + hx.Substring((c >> 4) & 15, 1) + hx.Substring(c & 15, 1);
+                    int hiN = (c >> 4) & 15;
+                    int loN = c & 15;
+                    byte[] u = new byte[6];
+                    u[0] = 92; u[1] = 117; u[2] = 48; u[3] = 48;
+                    u[4] = (byte)(hiN < 10 ? 48 + hiN : 87 + hiN);
+                    u[5] = (byte)(loN < 10 ? 48 + loN : 87 + loN);
+                    esc = System.Text.Encoding.UTF8.GetString(u);
                 }
                 if (esc != null) {
                     if (i > seg) { sb.Append(s.Substring(seg, i - seg)); }

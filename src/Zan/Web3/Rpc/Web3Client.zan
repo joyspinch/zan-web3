@@ -25,7 +25,7 @@ public class Web3Client {
 
     public Web3Client(string rpcUrl, IRpcTransport transport) {
         if (transport == null) {
-            throw new ArgumentException("Web3Client: transport must be explicit (inject IRpcTransport; use MockRpcTransport only for tests)");
+            throw new ArgumentException("Web3Client: transport must be explicit (inject IRpcTransport)");
         }
         RpcUrl = rpcUrl != null ? rpcUrl : "http://127.0.0.1:8545";
         Transport = transport;
