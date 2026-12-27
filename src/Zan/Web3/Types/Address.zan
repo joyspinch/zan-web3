@@ -14,20 +14,28 @@ public class Address {
     public static Address Zero {
         get {
             if (Address._zero == null) {
-                Address._zero = new Address(new byte[20]);
+                Address._zero = new Address(new byte[20], true);
             }
             return Address._zero;
         }
     }
 
+    private Address(byte[] owned20, bool owned) {
+        _bytes = owned20;
+    }
+
+    internal static Address WrapOwned(byte[] raw20) {
+        return new Address(raw20, true);
+    }
+
+    internal byte[] RawBytesRef() {
+        return _bytes;
+    }
+
     public Address(byte[] raw20) {
-        if (raw20 == null || raw20.Length != 20) {
-            _bytes = new byte[20];
-        } else {
-            _bytes = new byte[20];
-            for (int i = 0; i < 20; i = i + 1) {
-                _bytes[i] = raw20[i];
-            }
+        _bytes = new byte[20];
+        if (raw20 != null && raw20.Length == 20) {
+            NativeMemory.Copy((nint)_bytes, (nint)raw20, 20);
         }
     }
 
@@ -37,27 +45,53 @@ public class Address {
             return Zero;
         }
         byte[] b = new byte[20];
-        for (int i = 0; i < 20; i = i + 1) {
-            b[i] = buf[offset + i];
+        NativeMemory.Copy((nint)b, (nint)buf + (nint)offset, 20);
+        return new Address(b, true);
+    }
+
+    [AlwaysInline]
+    private static int HexVal(int c) {
+        if (c >= 48 && c <= 57) { return c - 48; }
+        if (c >= 97 && c <= 102) { return c - 87; }
+        if (c >= 65 && c <= 70) { return c - 55; }
+        return -1;
+    }
+
+    [AlwaysInline]
+    private static byte HexCharLower(int nib) {
+        return (byte)(nib < 10 ? 48 + nib : 87 + nib);
+    }
+
+    internal static Address ParseHexSlice(string hex, int start, int len) {
+        if (hex == null || len != 40 || start < 0 || start + 40 > hex.Length) {
+            return Zero;
         }
-        return new Address(b);
+        byte[] raw = new byte[20];
+        nint rp = (nint)raw;
+        for (int i = 0; i < 20; i = i + 1) {
+            int p = start + (i << 1);
+            int hi = Address.HexVal(hex[p] & 255);
+            int lo = Address.HexVal(hex[p + 1] & 255);
+            if ((hi | lo) < 0) { return Zero; }
+            NativeMemory.At<byte>(rp, (long)i) = (byte)((hi << 4) | lo);
+        }
+        return new Address(raw, true);
     }
 
     // 从十六进制字符串（支持带或不带 0x，不区分大小写）解析地址
     public static Address Parse(string hex) {
         if (hex == null) { return Zero; }
-        string clean = hex.Trim();
-        if (clean.StartsWith("0x") || clean.StartsWith("0X")) {
-            clean = clean.Substring(2);
+        int s = 0;
+        int e = hex.Length;
+        while (s < e && (hex[s] & 255) <= 32) { s = s + 1; }
+        while (e > s && (hex[e - 1] & 255) <= 32) { e = e - 1; }
+        int len = e - s;
+        if (len >= 2 && (hex[s] & 255) == 48 && ((hex[s + 1] & 255) == 120 || (hex[s + 1] & 255) == 88)) {
+            s = s + 2;
+            len = len - 2;
         }
-        if (clean.Length != 40) {
-            return Zero;
-        }
-        byte[] raw = Hex.Decode(clean, 40);
-        if (raw == null || raw.Length != 20) {
-            return Zero;
-        }
-        return new Address(raw);
+        if (len != 40) { return Zero; }
+        return Address.ParseHexSlice(hex, s, 40);
     }
 
     // 从 64 字节未压缩公钥原始坐标 (X || Y) 派生以太坊地址
@@ -67,10 +101,8 @@ public class Address {
         }
         byte[] hash = Keccak256.Hash(pubKeyRaw64, 64);
         byte[] addr = new byte[20];
-        for (int i = 0; i < 20; i = i + 1) {
-            addr[i] = hash[12 + i];
-        }
-        return new Address(addr);
+        NativeMemory.Copy((nint)addr, (nint)hash + (nint)12, 20);
+        return new Address(addr, true);
     }
 
     // 从 32 字节私钥直接派生以太坊地址
@@ -83,37 +115,56 @@ public class Address {
     // 获取 20 字节底层原始数组
     public byte[] ToBytes() {
         byte[] copy = new byte[20];
-        for (int i = 0; i < 20; i = i + 1) {
-            copy[i] = _bytes[i];
-        }
+        NativeMemory.Copy((nint)copy, (nint)_bytes, 20);
         return copy;
+    }
+
+    internal void WriteLowerHex(byte[] dst, int pos) {
+        nint dp = (nint)dst + (nint)pos;
+        nint sp = (nint)_bytes;
+        NativeMemory.At<byte>(dp, 0L) = 48; // '0'
+        NativeMemory.At<byte>(dp, 1L) = 120; // 'x'
+        for (int i = 0; i < 20; i = i + 1) {
+            int b = (int)NativeMemory.At<byte>(sp, (long)i);
+            long o = 2L + (long)(i << 1);
+            NativeMemory.At<byte>(dp, o) = Address.HexCharLower(b >> 4);
+            NativeMemory.At<byte>(dp, o + 1L) = Address.HexCharLower(b & 15);
+        }
     }
 
     // 转为纯小写十六进制字符串（带 0x 前缀）
     public string ToLowerHex() {
-        return "0x" + Hex.Encode(_bytes, 20);
+        byte[] outBuf = new byte[42];
+        this.WriteLowerHex(outBuf, 0);
+        return Buffer.GetString(outBuf, 0, 42);
     }
 
     // 格式化为符合 EIP-55 规范的带大小写防错校验和地址（形如 0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed）
     public string ToChecksumAddress() {
-        string lower = Hex.Encode(_bytes, 20); // 40 字符全小写
-        string hash = Keccak256.HashHex(lower); // 对 40 字符小写字符串计算 keccak
+        byte[] lower40 = new byte[40];
+        nint lp = (nint)lower40;
+        nint sp = (nint)_bytes;
+        for (int i = 0; i < 20; i = i + 1) {
+            int b = (int)NativeMemory.At<byte>(sp, (long)i);
+            long o = (long)(i << 1);
+            NativeMemory.At<byte>(lp, o) = Address.HexCharLower(b >> 4);
+            NativeMemory.At<byte>(lp, o + 1L) = Address.HexCharLower(b & 15);
+        }
+        byte[] hash = Keccak256.Hash(lower40, 40);
+        nint hp = (nint)hash;
 
         byte[] outBuf = new byte[42];
-        outBuf[0] = 48; // '0'
-        outBuf[1] = 120; // 'x'
-        for (int i = 0; i < 40; i = i + 1) {
-            int c = lower[i] & 255;
-            int h = hash[i] & 255;
-
-            // 检查哈希位是否 >= 8
-            bool isHigh = (h >= 56 && h <= 57) || (h >= 97 && h <= 102);
-
-            if (isHigh && c >= 97 && c <= 102) {
-                outBuf[i + 2] = (byte)(c - 32);
-            } else {
-                outBuf[i + 2] = (byte)c;
-            }
+        nint op = (nint)outBuf;
+        NativeMemory.At<byte>(op, 0L) = 48; // '0'
+        NativeMemory.At<byte>(op, 1L) = 120; // 'x'
+        for (int i = 0; i < 20; i = i + 1) {
+            int hb = (int)NativeMemory.At<byte>(hp, (long)i);
+            long idx0 = (long)(i << 1);
+            long idx1 = idx0 + 1L;
+            int c0 = (int)NativeMemory.At<byte>(lp, idx0);
+            int c1 = (int)NativeMemory.At<byte>(lp, idx1);
+            NativeMemory.At<byte>(op, idx0 + 2L) = (byte)((hb >= 128 && c0 >= 97) ? (c0 - 32) : c0);
+            NativeMemory.At<byte>(op, idx1 + 2L) = (byte)(((hb & 15) >= 8 && c1 >= 97) ? (c1 - 32) : c1);
         }
         return Buffer.GetString(outBuf, 0, 42);
     }
@@ -126,22 +177,58 @@ public class Address {
     // 校验给定的十六进制字符串是否为合法的 EIP-55 地址
     public static bool IsValidChecksum(string hex) {
         if (hex == null) { return false; }
-        string clean = hex.Trim();
-        if (clean.StartsWith("0x") || clean.StartsWith("0X")) {
-            clean = clean.Substring(2);
+        int s = 0;
+        int e = hex.Length;
+        while (s < e && (hex[s] & 255) <= 32) { s = s + 1; }
+        while (e > s && (hex[e - 1] & 255) <= 32) { e = e - 1; }
+        int len = e - s;
+        if (len >= 2 && (hex[s] & 255) == 48 && ((hex[s + 1] & 255) == 120 || (hex[s + 1] & 255) == 88)) {
+            s = s + 2;
+            len = len - 2;
         }
-        if (clean.Length != 40) { return false; }
-        Address addr = Parse(clean);
-        return addr.ToChecksumAddress() == ("0x" + clean);
+        if (len != 40) { return false; }
+
+        byte[] lower40 = new byte[40];
+        nint lp = (nint)lower40;
+        for (int i = 0; i < 40; i = i + 1) {
+            int c = hex[s + i] & 255;
+            if (c >= 48 && c <= 57) {
+                NativeMemory.At<byte>(lp, (long)i) = (byte)c;
+            } else if (c >= 97 && c <= 102) {
+                NativeMemory.At<byte>(lp, (long)i) = (byte)c;
+            } else if (c >= 65 && c <= 70) {
+                NativeMemory.At<byte>(lp, (long)i) = (byte)(c + 32);
+            } else {
+                return false;
+            }
+        }
+        byte[] hash = Keccak256.Hash(lower40, 40);
+        nint hp = (nint)hash;
+        for (int i = 0; i < 20; i = i + 1) {
+            int hb = (int)NativeMemory.At<byte>(hp, (long)i);
+            int idx0 = i << 1;
+            int c0 = hex[s + idx0] & 255;
+            int l0 = (int)NativeMemory.At<byte>(lp, (long)idx0);
+            int exp0 = (hb >= 128 && l0 >= 97) ? (l0 - 32) : l0;
+            if (c0 != exp0) { return false; }
+
+            int idx1 = idx0 + 1;
+            int c1 = hex[s + idx1] & 255;
+            int l1 = (int)NativeMemory.At<byte>(lp, (long)idx1);
+            int exp1 = ((hb & 15) >= 8 && l1 >= 97) ? (l1 - 32) : l1;
+            if (c1 != exp1) { return false; }
+        }
+        return true;
     }
 
     // 比较两个地址是否等价（忽略大小写）
     public bool Equals(Address other) {
         if (other == null) { return false; }
-        for (int i = 0; i < 20; i = i + 1) {
-            if (_bytes[i] != other._bytes[i]) { return false; }
-        }
-        return true;
+        nint ap = (nint)_bytes;
+        nint bp = (nint)other._bytes;
+        if (NativeMemory.ReadUnaligned<long>(ap) != NativeMemory.ReadUnaligned<long>(bp)) { return false; }
+        if (NativeMemory.ReadUnaligned<long>(ap + (nint)8) != NativeMemory.ReadUnaligned<long>(bp + (nint)8)) { return false; }
+        return NativeMemory.ReadUnaligned<int>(ap + (nint)16) == NativeMemory.ReadUnaligned<int>(bp + (nint)16);
     }
 
     // 以太坊核心原语 ecrecover: 从 32 字节哈希与 Secp256k1 签名中直接恢复以太坊地址

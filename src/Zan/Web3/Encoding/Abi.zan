@@ -12,9 +12,7 @@ public class Abi {
         if (signature == null) { return new byte[4]; }
         byte[] hash = Keccak256.Hash(signature);
         byte[] sel = new byte[4];
-        for (int i = 0; i < 4; i = i + 1) {
-            sel[i] = hash[i];
-        }
+        NativeMemory.Copy((nint)sel, (nint)hash, 4);
         return sel;
     }
 
@@ -28,8 +26,7 @@ public class Abi {
     public static byte[] EncodeAddress(Address addr) {
         byte[] slot = new byte[32];
         if (addr != null) {
-            byte[] b = addr.ToBytes();
-            Buffer.BlockCopy(b, 0, slot, 12, 20);
+            NativeMemory.Copy((nint)slot + (nint)12, (nint)addr.RawBytesRef(), 20);
         }
         return slot;
     }
@@ -44,14 +41,15 @@ public class Abi {
     // 将 long 整数编码为 32 字节大端序无符号整数（高位补零）
     public static byte[] EncodeUint256(long val) {
         byte[] slot = new byte[32];
-        slot[24] = (byte)((val >> 56) & 255);
-        slot[25] = (byte)((val >> 48) & 255);
-        slot[26] = (byte)((val >> 40) & 255);
-        slot[27] = (byte)((val >> 32) & 255);
-        slot[28] = (byte)((val >> 24) & 255);
-        slot[29] = (byte)((val >> 16) & 255);
-        slot[30] = (byte)((val >> 8) & 255);
-        slot[31] = (byte)(val & 255);
+        nint sp = (nint)slot;
+        NativeMemory.At<byte>(sp, 24L) = (byte)((val >> 56) & 255);
+        NativeMemory.At<byte>(sp, 25L) = (byte)((val >> 48) & 255);
+        NativeMemory.At<byte>(sp, 26L) = (byte)((val >> 40) & 255);
+        NativeMemory.At<byte>(sp, 27L) = (byte)((val >> 32) & 255);
+        NativeMemory.At<byte>(sp, 28L) = (byte)((val >> 24) & 255);
+        NativeMemory.At<byte>(sp, 29L) = (byte)((val >> 16) & 255);
+        NativeMemory.At<byte>(sp, 30L) = (byte)((val >> 8) & 255);
+        NativeMemory.At<byte>(sp, 31L) = (byte)(val & 255);
         return slot;
     }
 
@@ -63,9 +61,9 @@ public class Abi {
         if (be.Length == 32) { return be; }
         byte[] slot = new byte[32];
         if (be.Length < 32) {
-            Buffer.BlockCopy(be, 0, slot, 32 - be.Length, be.Length);
+            NativeMemory.Copy((nint)slot + (nint)(32 - be.Length), (nint)be, be.Length);
         } else {
-            Buffer.BlockCopy(be, be.Length - 32, slot, 0, 32);
+            NativeMemory.Copy((nint)slot, (nint)be + (nint)(be.Length - 32), 32);
         }
         return slot;
     }
@@ -73,17 +71,17 @@ public class Abi {
     // 快速构造 ERC-20 transfer(address,uint256) 的 68 字节 calldata（常量选择器 0xa9059cbb，零重复 Keccak）
     public static byte[] EncodeErc20Transfer(Address recipient, BigInt amount) {
         byte[] calldata = new byte[68];
-        calldata[0] = 0xa9;
-        calldata[1] = 0x05;
-        calldata[2] = 0x9c;
-        calldata[3] = 0xbb;
+        nint cp = (nint)calldata;
+        NativeMemory.At<byte>(cp, 0L) = 0xa9;
+        NativeMemory.At<byte>(cp, 1L) = 0x05;
+        NativeMemory.At<byte>(cp, 2L) = 0x9c;
+        NativeMemory.At<byte>(cp, 3L) = 0xbb;
         if (recipient != null) {
-            byte[] rb = recipient.ToBytes();
-            Buffer.BlockCopy(rb, 0, calldata, 16, 20);
+            NativeMemory.Copy(cp + (nint)16, (nint)recipient.RawBytesRef(), 20);
         }
         if (amount != null) {
             byte[] ab = amount.ToBytesBE(32);
-            Buffer.BlockCopy(ab, 0, calldata, 36, 32);
+            NativeMemory.Copy(cp + (nint)36, (nint)ab, 32);
         }
         return calldata;
     }
@@ -91,28 +89,51 @@ public class Abi {
     // 快速构造 ERC-20 balanceOf(address) 的 36 字节 calldata（常量选择器 0x70a08231，零重复 Keccak）
     public static byte[] EncodeErc20BalanceOf(Address owner) {
         byte[] calldata = new byte[36];
-        calldata[0] = 0x70;
-        calldata[1] = 0xa0;
-        calldata[2] = 0x82;
-        calldata[3] = 0x31;
+        nint cp = (nint)calldata;
+        NativeMemory.At<byte>(cp, 0L) = 0x70;
+        NativeMemory.At<byte>(cp, 1L) = 0xa0;
+        NativeMemory.At<byte>(cp, 2L) = 0x82;
+        NativeMemory.At<byte>(cp, 3L) = 0x31;
         if (owner != null) {
-            byte[] ob = owner.ToBytes();
-            Buffer.BlockCopy(ob, 0, calldata, 16, 20);
+            NativeMemory.Copy(cp + (nint)16, (nint)owner.RawBytesRef(), 20);
         }
         return calldata;
     }
 
-    // 辅助解析输入十六进制字符串为字节数组
+    [AlwaysInline]
+    private static int HexVal(int c) {
+        if (c >= 48 && c <= 57) { return c - 48; }
+        if (c >= 97 && c <= 102) { return c - 87; }
+        if (c >= 65 && c <= 70) { return c - 55; }
+        return -1;
+    }
+
+    // 辅助解析输入十六进制字符串为字节数组（零中间子串分配）
     private static byte[] cleanHexToBytes(string hex) {
         if (hex == null) { return new byte[0]; }
-        string clean = hex.Trim();
-        if (clean.StartsWith("0x") || clean.StartsWith("0X")) {
-            clean = clean.Substring(2);
+        int s = 0;
+        int e = hex.Length;
+        while (s < e && (hex[s] & 255) <= 32) { s = s + 1; }
+        while (e > s && (hex[e - 1] & 255) <= 32) { e = e - 1; }
+        int len = e - s;
+        if (len >= 2 && (hex[s] & 255) == 48 && ((hex[s + 1] & 255) == 120 || (hex[s + 1] & 255) == 88)) {
+            s = s + 2;
+            len = len - 2;
         }
-        if (clean.Length == 0 || (clean.Length % 2) != 0) {
+        if (len == 0 || (len & 1) != 0) {
             return new byte[0];
         }
-        return Hex.Decode(clean, clean.Length);
+        int outLen = len >> 1;
+        byte[] raw = new byte[outLen];
+        nint rp = (nint)raw;
+        for (int i = 0; i < outLen; i = i + 1) {
+            int p = s + (i << 1);
+            int hi = Abi.HexVal(hex[p] & 255);
+            int lo = Abi.HexVal(hex[p + 1] & 255);
+            if ((hi | lo) < 0) { return new byte[0]; }
+            NativeMemory.At<byte>(rp, (long)i) = (byte)((hi << 4) | lo);
+        }
+        return raw;
     }
 
     // 从 32 字节槽位解码 uint256 大整数
@@ -124,7 +145,7 @@ public class Abi {
             return BigInt.FromBytesBE(data, 32);
         }
         byte[] slot = new byte[32];
-        Buffer.BlockCopy(data, offset, slot, 0, 32);
+        NativeMemory.Copy((nint)slot, (nint)data + (nint)offset, 32);
         return BigInt.FromBytesBE(slot, 32);
     }
 
@@ -138,12 +159,29 @@ public class Abi {
             return Address.Zero;
         }
         byte[] raw = new byte[20];
-        Buffer.BlockCopy(data, offset + 12, raw, 0, 20);
-        return new Address(raw);
+        NativeMemory.Copy((nint)raw, (nint)data + (nint)(offset + 12), 20);
+        return Address.WrapOwned(raw);
     }
 
     public static Address DecodeAddress(string hex) {
-        return DecodeAddress(cleanHexToBytes(hex), 0);
+        if (hex == null) { return Address.Zero; }
+        int s = 0;
+        int e = hex.Length;
+        while (s < e && (hex[s] & 255) <= 32) { s = s + 1; }
+        while (e > s && (hex[e - 1] & 255) <= 32) { e = e - 1; }
+        int len = e - s;
+        if (len >= 2 && (hex[s] & 255) == 48 && ((hex[s + 1] & 255) == 120 || (hex[s + 1] & 255) == 88)) {
+            s = s + 2;
+            len = len - 2;
+        }
+        if (len < 64 || (len & 1) != 0) {
+            return Address.Zero;
+        }
+        // 校验前 24 个十六进制字符均为合法 hex（保持与 Hex.Decode 语义一致）
+        for (int i = 0; i < 24; i = i + 1) {
+            if (Abi.HexVal(hex[s + i] & 255) < 0) { return Address.Zero; }
+        }
+        return Address.ParseHexSlice(hex, s + 24, 40);
     }
 
     // 从 32 字节槽位解码布尔值
@@ -167,28 +205,37 @@ public class Abi {
         if (data == null || tupleBase < 0 || offset < tupleBase || offset > data.Length - 32) {
             return "";
         }
+        nint dp = (nint)data;
+        nint op = dp + (nint)offset;
         // 校验高 28 字节为 0，并用 64 位读取相对偏移量防符号溢出与负偏移
-        for (int i = 0; i < 28; i = i + 1) {
-            if (data[offset + i] != 0) { return ""; }
+        if (NativeMemory.ReadUnaligned<long>(op) != 0L
+            || NativeMemory.ReadUnaligned<long>(op + (nint)8) != 0L
+            || NativeMemory.ReadUnaligned<long>(op + (nint)16) != 0L
+            || NativeMemory.ReadUnaligned<int>(op + (nint)24) != 0) {
+            return "";
         }
-        long relOffset = 0L;
-        for (int i = 0; i < 4; i = i + 1) {
-            relOffset = (relOffset << 8) | (long)(data[offset + 28 + i] & 255);
-        }
+        long relOffset = ((long)NativeMemory.At<byte>(op, 28L) << 24)
+                       | ((long)NativeMemory.At<byte>(op, 29L) << 16)
+                       | ((long)NativeMemory.At<byte>(op, 30L) << 8)
+                       | (long)NativeMemory.At<byte>(op, 31L);
         long maxLenSlot = (long)data.Length - 32L;
         if (relOffset < 0L || relOffset > maxLenSlot - (long)tupleBase) {
             return "";
         }
         int lenSlotOffset = tupleBase + (int)relOffset;
+        nint lp = dp + (nint)lenSlotOffset;
 
         // 校验高 28 字节为 0 并读取字符串字节长度
-        for (int i = 0; i < 28; i = i + 1) {
-            if (data[lenSlotOffset + i] != 0) { return ""; }
+        if (NativeMemory.ReadUnaligned<long>(lp) != 0L
+            || NativeMemory.ReadUnaligned<long>(lp + (nint)8) != 0L
+            || NativeMemory.ReadUnaligned<long>(lp + (nint)16) != 0L
+            || NativeMemory.ReadUnaligned<int>(lp + (nint)24) != 0) {
+            return "";
         }
-        long strLenL = 0L;
-        for (int i = 0; i < 4; i = i + 1) {
-            strLenL = (strLenL << 8) | (long)(data[lenSlotOffset + 28 + i] & 255);
-        }
+        long strLenL = ((long)NativeMemory.At<byte>(lp, 28L) << 24)
+                     | ((long)NativeMemory.At<byte>(lp, 29L) << 16)
+                     | ((long)NativeMemory.At<byte>(lp, 30L) << 8)
+                     | (long)NativeMemory.At<byte>(lp, 31L);
         long avail = (long)data.Length - (long)lenSlotOffset - 32L;
         if (strLenL <= 0L || strLenL > avail) {
             return "";
@@ -197,7 +244,7 @@ public class Abi {
 
         // 截取字符串实际字节
         byte[] strBytes = new byte[strLen];
-        Buffer.BlockCopy(data, lenSlotOffset + 32, strBytes, 0, strLen);
+        NativeMemory.Copy((nint)strBytes, lp + (nint)32, strLen);
         return strBytes;
     }
 

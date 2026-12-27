@@ -23,9 +23,7 @@ public class Account {
         }
 
         PrivateKey = new byte[32];
-        for (int i = 0; i < privKey32.Length; i = i + 1) {
-            PrivateKey[i] = privKey32[i];
-        }
+        NativeMemory.Copy((nint)PrivateKey, (nint)privKey32, 32);
 
         PublicKeyRaw = Secp256k1.GetPublicKeyRaw(PrivateKey);
         if (PublicKeyRaw != null) {
@@ -80,12 +78,8 @@ public class Account {
         byte[] pfxBytes = prefix.ToBytes();
 
         byte[] payload = new byte[pfxBytes.Length + msgLen];
-        for (int i = 0; i < pfxBytes.Length; i = i + 1) {
-            payload[i] = pfxBytes[i];
-        }
-        for (int i = 0; i < msgLen; i = i + 1) {
-            payload[pfxBytes.Length + i] = msgBytes[i];
-        }
+        if (pfxBytes.Length > 0) { NativeMemory.Copy((nint)payload, (nint)pfxBytes, pfxBytes.Length); }
+        if (msgLen > 0) { NativeMemory.Copy((nint)payload + (nint)pfxBytes.Length, (nint)msgBytes, msgLen); }
 
         byte[] hash = Keccak256.Hash(payload, payload.Length);
         Secp256k1Signature sig = Secp256k1.Sign(hash, PrivateKey);
@@ -93,30 +87,39 @@ public class Account {
 
         // 以太坊 Personal Sign 将恢复标识符转换为 27 或 28
         byte[] compact = new byte[65];
-        for (int i = 0; i < 32; i = i + 1) {
-            compact[i] = sig.R[i];
-            compact[32 + i] = sig.S[i];
-        }
+        NativeMemory.Copy((nint)compact, (nint)sig.R, 32);
+        NativeMemory.Copy((nint)compact + (nint)32, (nint)sig.S, 32);
         compact[64] = (byte)(sig.V + 27);
 
         return "0x" + Hex.Encode(compact, 65);
     }
 
+    private static byte[] s_halfN;
+
+    private static byte[] HalfN() {
+        if (Account.s_halfN == null) {
+            Account.s_halfN = new byte[] {
+                0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+                0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+                0x5D, 0x57, 0x6E, 0x73, 0x57, 0xA4, 0x50, 0x1D,
+                0xDF, 0xE9, 0x2F, 0x46, 0x68, 0x1B, 0x20, 0xA0
+            };
+        }
+        return Account.s_halfN;
+    }
+
     // EIP-2 规范低 s 检查：要求 1 <= s <= secp256k1.n / 2，防止签名延展性攻击。
     private static bool IsCanonicalLowS(byte[] s32) {
         if (s32 == null || s32.Length != 32) { return false; }
-        byte[] halfN = new byte[] {
-            0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-            0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
-            0x5D, 0x57, 0x6E, 0x73, 0x57, 0xA4, 0x50, 0x1D,
-            0xDF, 0xE9, 0x2F, 0x46, 0x68, 0x1B, 0x20, 0xA0
-        };
+        byte[] halfN = Account.HalfN();
+        nint sp = (nint)s32;
+        nint hp = (nint)halfN;
         int nonZero = 0;
-        for (int i = 0; i < 32; i = i + 1) { nonZero = nonZero | (s32[i] & 255); }
+        for (int i = 0; i < 32; i = i + 1) { nonZero = nonZero | (int)NativeMemory.At<byte>(sp, (long)i); }
         if (nonZero == 0) { return false; }
         for (int i = 0; i < 32; i = i + 1) {
-            int si = s32[i] & 255;
-            int hi = halfN[i] & 255;
+            int si = (int)NativeMemory.At<byte>(sp, (long)i);
+            int hi = (int)NativeMemory.At<byte>(hp, (long)i);
             if (si < hi) { return true; }
             if (si > hi) { return false; }
         }
@@ -136,10 +139,8 @@ public class Account {
 
         byte[] r = new byte[32];
         byte[] s = new byte[32];
-        for (int i = 0; i < 32; i = i + 1) {
-            r[i] = sigBytes[i];
-            s[i] = sigBytes[32 + i];
-        }
+        NativeMemory.Copy((nint)r, (nint)sigBytes, 32);
+        NativeMemory.Copy((nint)s, (nint)sigBytes + (nint)32, 32);
         if (!IsCanonicalLowS(s)) { return false; }
         int vRaw = sigBytes[64] & 255;
         int v = -1;
@@ -155,12 +156,8 @@ public class Account {
         byte[] pfxBytes = prefix.ToBytes();
 
         byte[] payload = new byte[pfxBytes.Length + msgLen];
-        for (int i = 0; i < pfxBytes.Length; i = i + 1) {
-            payload[i] = pfxBytes[i];
-        }
-        for (int i = 0; i < msgLen; i = i + 1) {
-            payload[pfxBytes.Length + i] = msgBytes[i];
-        }
+        if (pfxBytes.Length > 0) { NativeMemory.Copy((nint)payload, (nint)pfxBytes, pfxBytes.Length); }
+        if (msgLen > 0) { NativeMemory.Copy((nint)payload + (nint)pfxBytes.Length, (nint)msgBytes, msgLen); }
         byte[] hash = Keccak256.Hash(payload, payload.Length);
 
         Address recovered = Address.Recover(hash, sig);
@@ -192,10 +189,8 @@ public class Account {
         if (sig == null) { return null; }
 
         byte[] compact = new byte[65];
-        for (int i = 0; i < 32; i = i + 1) {
-            compact[i] = sig.R[i];
-            compact[32 + i] = sig.S[i];
-        }
+        NativeMemory.Copy((nint)compact, (nint)sig.R, 32);
+        NativeMemory.Copy((nint)compact + (nint)32, (nint)sig.S, 32);
         compact[64] = (byte)(sig.V + 27);
 
         return "0x" + Hex.Encode(compact, 65);
@@ -214,10 +209,8 @@ public class Account {
 
         byte[] r = new byte[32];
         byte[] s = new byte[32];
-        for (int i = 0; i < 32; i = i + 1) {
-            r[i] = sigBytes[i];
-            s[i] = sigBytes[32 + i];
-        }
+        NativeMemory.Copy((nint)r, (nint)sigBytes, 32);
+        NativeMemory.Copy((nint)s, (nint)sigBytes + (nint)32, 32);
         if (!IsCanonicalLowS(s)) { return false; }
         int vRaw = sigBytes[64] & 255;
         int v = -1;

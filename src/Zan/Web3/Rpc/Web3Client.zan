@@ -87,22 +87,25 @@ public class Web3Client {
         }
     }
 
-    // 十六进制字符串转为 long 整数（处理形如 "0x1b4" 或 "0x0"；非法字符返回 0）
+    // 十六进制字符串转为 long 整数（处理形如 "0x1b4" 或 "0x0"；非法字符返回 0，零中间字符串分配）
     public static long HexToLong(string hex) {
-        if (hex == null) { return 0; }
-        string clean = hex.Trim();
-        if (clean.StartsWith("0x") || clean.StartsWith("0X")) {
-            clean = clean.Substring(2);
+        if (hex == null) { return 0L; }
+        int s = 0;
+        int e = hex.Length;
+        while (s < e && (hex[s] & 255) <= 32) { s = s + 1; }
+        while (e > s && (hex[e - 1] & 255) <= 32) { e = e - 1; }
+        if (e - s >= 2 && (hex[s] & 255) == 48 && ((hex[s + 1] & 255) == 120 || (hex[s + 1] & 255) == 88)) {
+            s = s + 2;
         }
-        if (clean.Length == 0) { return 0; }
-        long val = 0;
-        for (int i = 0; i < clean.Length; i = i + 1) {
-            int c = clean[i] & 255;
+        if (s >= e) { return 0L; }
+        long val = 0L;
+        for (int i = s; i < e; i = i + 1) {
+            int c = hex[i] & 255;
             int digit = -1;
             if (c >= 48 && c <= 57) { digit = c - 48; }
-            else if (c >= 97 && c <= 102) { digit = c - 97 + 10; }
-            else if (c >= 65 && c <= 70) { digit = c - 65 + 10; }
-            if (digit < 0) { return 0; }
+            else if (c >= 97 && c <= 102) { digit = c - 87; }
+            else if (c >= 65 && c <= 70) { digit = c - 55; }
+            if (digit < 0) { return 0L; }
             val = (val << 4) | (long)digit;
         }
         return val;
@@ -132,9 +135,7 @@ public class Web3Client {
         return null;
     }
 
-    // 从 JSON 响应文本中提取 "error.message"（错误穿透防御，杜绝静默失败）
-    public static string ExtractError(string jsonResponse) {
-        JsonDoc doc = TryParseObject(jsonResponse);
+    private static string ExtractErrorFromDoc(JsonDoc doc) {
         if (doc == null) { return ""; }
         int errNode = doc.Get(doc.root, "error");
         if (errNode < 0 || doc.KindAt(errNode) == 0) { return ""; }
@@ -153,16 +154,12 @@ public class Web3Client {
         return "RPC Error";
     }
 
-    // 从 JSON 响应文本中提取 "result" 字段的值（去除外层引号）
-    public static string ExtractResult(string jsonResponse) {
-        JsonDoc doc = TryParseObject(jsonResponse);
+    private static string ExtractResultFromDoc(JsonDoc doc) {
         if (doc == null) { return ""; }
-
         int errNode = doc.Get(doc.root, "error");
         if (errNode >= 0 && doc.KindAt(errNode) != 0) {
             return "";
         }
-
         int resNode = doc.Get(doc.root, "result");
         if (resNode < 0) { return ""; }
         int k = doc.KindAt(resNode);
@@ -170,10 +167,22 @@ public class Web3Client {
         return doc.StrAt(resNode, "");
     }
 
+    // 从 JSON 响应文本中提取 "error.message"（错误穿透防御，杜绝静默失败）
+    public static string ExtractError(string jsonResponse) {
+        return ExtractErrorFromDoc(TryParseObject(jsonResponse));
+    }
+
+    // 从 JSON 响应文本中提取 "result" 字段的值（去除外层引号）
+    public static string ExtractResult(string jsonResponse) {
+        return ExtractResultFromDoc(TryParseObject(jsonResponse));
+    }
+
     private string SendPrebuiltRequest(string reqJson) {
         string respJson = Transport.Send(Host, Port, UseTls, Path, reqJson);
-        LastError = ExtractError(respJson);
-        return ExtractResult(respJson);
+        JsonDoc doc = TryParseObject(respJson);
+        LastError = ExtractErrorFromDoc(doc);
+        if (LastError.Length > 0) { return ""; }
+        return ExtractResultFromDoc(doc);
     }
 
     private int NextRequestId() {
@@ -240,9 +249,8 @@ public class Web3Client {
         if (txHash == null || txHash.Length == 0) { return null; }
         string reqJson = JsonRpcBuilder.GetTransactionReceipt(txHash, NextRequestId());
         string respJson = Transport.Send(Host, Port, UseTls, Path, reqJson);
-        LastError = ExtractError(respJson);
-
         JsonDoc doc = TryParseObject(respJson);
+        LastError = ExtractErrorFromDoc(doc);
         if (doc == null) { return null; }
         int resNode = doc.Get(doc.root, "result");
         if (resNode < 0 || doc.KindAt(resNode) != 5) {

@@ -21,7 +21,7 @@ public class RlpItem {
     public RlpItem(byte[] bytes) {
         Type = RlpType.Bytes;
         RawBytes = bytes;
-        Items = new List<RlpItem>();
+        Items = null;
     }
 
     public RlpItem(List<RlpItem> list) {
@@ -40,19 +40,25 @@ public class RlpItem {
     }
 
     public static RlpItem FromLong(long value) {
-        if (value == 0) {
+        if (value == 0L) {
             return new RlpItem(RlpItem.EmptyBytes());
         }
         ulong u = (ulong)value;
-        int len = 1;
-        ulong t = u >> 8;
+        if (u <= 255UL) {
+            byte[] b1 = new byte[1];
+            b1[0] = (byte)u;
+            return new RlpItem(b1);
+        }
+        int len = 2;
+        ulong t = u >> 16;
         while (t != 0UL) {
             len = len + 1;
             t = t >> 8;
         }
         byte[] b = new byte[len];
+        nint bp = (nint)b;
         for (int i = len - 1; i >= 0; i = i - 1) {
-            b[i] = (byte)(u & 255UL);
+            NativeMemory.At<byte>(bp, (long)i) = (byte)(u & 255UL);
             u = u >> 8;
         }
         return new RlpItem(b);

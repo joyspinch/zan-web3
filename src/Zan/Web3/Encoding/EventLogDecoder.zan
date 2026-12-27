@@ -15,6 +15,21 @@ public class EventLogDecoder {
     // keccak256("Approval(address,address,uint256)")
     public static string Erc20ApprovalTopic0 = "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925";
 
+    private static bool EqualsTopicIgnoreCase(string a, string b) {
+        if (a == null || b == null) { return false; }
+        int n = a.Length;
+        if (n != b.Length) { return false; }
+        for (int i = 0; i < n; i = i + 1) {
+            int ca = a[i] & 255;
+            int cb = b[i] & 255;
+            if (ca == cb) { continue; }
+            if (ca >= 65 && ca <= 90) { ca = ca + 32; }
+            if (cb >= 65 && cb <= 90) { cb = cb + 32; }
+            if (ca != cb) { return false; }
+        }
+        return true;
+    }
+
     // 计算任意事件签名的 Topic[0] 散列（例如 "Transfer(address,address,uint256)"）
     public static string GetEventTopic0(string signature) {
         if (signature == null) { return ""; }
@@ -24,16 +39,21 @@ public class EventLogDecoder {
     // 从 32 字节 Topic 十六进制字符串中解码以太坊地址（取低 20 字节，即跳过前 24 个十六进制字符）
     public static Address TopicToAddress(string topicHex) {
         if (topicHex == null) { return Address.Zero; }
-        string clean = topicHex.Trim();
-        if (clean.StartsWith("0x") || clean.StartsWith("0X")) {
-            clean = clean.Substring(2);
+        int s = 0;
+        int e = topicHex.Length;
+        while (s < e && (topicHex[s] & 255) <= 32) { s = s + 1; }
+        while (e > s && (topicHex[e - 1] & 255) <= 32) { e = e - 1; }
+        int len = e - s;
+        if (len >= 2 && (topicHex[s] & 255) == 48 && ((topicHex[s + 1] & 255) == 120 || (topicHex[s + 1] & 255) == 88)) {
+            s = s + 2;
+            len = len - 2;
         }
-        if (clean.Length == 64) {
-            // 取后 40 个字符
-            clean = clean.Substring(24);
+        if (len == 64) {
+            s = s + 24;
+            len = 40;
         }
-        if (clean.Length != 40) { return Address.Zero; }
-        return Address.Parse("0x" + clean);
+        if (len != 40) { return Address.Zero; }
+        return Address.ParseHexSlice(topicHex, s, 40);
     }
 
     // 解码 ERC-20 Transfer 事件日志
@@ -42,9 +62,8 @@ public class EventLogDecoder {
             return null;
         }
 
-        // 校验 Topic0 是否匹配
-        string topic0 = log.Topics[0].ToLower();
-        if (topic0 != Erc20TransferTopic0.ToLower()) {
+        // 校验 Topic0 是否匹配（零分配 ASCII 大小写无关比对）
+        if (!EventLogDecoder.EqualsTopicIgnoreCase(log.Topics[0], Erc20TransferTopic0)) {
             return null;
         }
 
@@ -61,8 +80,7 @@ public class EventLogDecoder {
             return null;
         }
 
-        string topic0 = log.Topics[0].ToLower();
-        if (topic0 != Erc20ApprovalTopic0.ToLower()) {
+        if (!EventLogDecoder.EqualsTopicIgnoreCase(log.Topics[0], Erc20ApprovalTopic0)) {
             return null;
         }
 
