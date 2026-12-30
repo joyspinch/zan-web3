@@ -1,4 +1,3 @@
-using System;
 using Zan.Web3.Types;
 
 namespace Zan.Web3.Types;

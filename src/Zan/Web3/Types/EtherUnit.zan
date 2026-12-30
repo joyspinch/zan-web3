@@ -1,4 +1,3 @@
-using System;
 using Zan.Security.Cryptography;
 
 namespace Zan.Web3.Types;

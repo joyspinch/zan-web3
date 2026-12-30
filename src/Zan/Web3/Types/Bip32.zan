@@ -1,7 +1,6 @@
 using System;
 using Zan.Security.Cryptography;
 using Zan.Web3.Types;
-using Zan.Web3.Encoding;
 
 namespace Zan.Web3.Types;
 
