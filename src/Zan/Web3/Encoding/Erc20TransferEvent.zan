@@ -10,7 +10,7 @@ public class Erc20TransferEvent {
     public Address To;
     public BigInt Value;
 
-    public Erc20TransferEvent(Address from, Address to, BigInt value) {
+    public Erc20TransferEvent(Address? from, Address? to, BigInt value) {
         From = from != null ? from : Address.Zero;
         To = to != null ? to : Address.Zero;
         Value = value != null ? value : BigInt.Zero();

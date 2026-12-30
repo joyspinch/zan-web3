@@ -14,7 +14,7 @@ public class Erc20Permit {
     public static string PermitTypeHash = "0x6e71edae12b1b97f4d1f60370fef10105fa2faae0126114a169c64845d6126c9";
 
     // 计算 Permit 结构化数据哈希
-    public static byte[] GetPermitStructHash(
+    public static byte[]? GetPermitStructHash(
         Address owner,
         Address spender,
         BigInt value,
@@ -46,7 +46,7 @@ public class Erc20Permit {
     }
 
     // 为持有者生成链下免 Gas 授权签名
-    public static PermitSignature SignPermit(
+    public static PermitSignature? SignPermit(
         Account ownerAccount,
         string tokenName,
         Address tokenAddress,
@@ -61,13 +61,13 @@ public class Erc20Permit {
         }
 
         Eip712Domain domain = new Eip712Domain(tokenName, "1", chainId, tokenAddress);
-        byte[] structHash = GetPermitStructHash(ownerAccount.Address, spender, value, nonce, deadline);
+        byte[]? structHash = GetPermitStructHash(ownerAccount.Address, spender, value, nonce, deadline);
 
         // 计算 EIP-712 typed data 哈希
         byte[] digest = Eip712.HashTypedData(domain, structHash);
 
         // 使用 Secp256k1 进行确定性签名
-        Secp256k1Signature sig = ownerAccount.SignHash(digest);
+        Secp256k1Signature? sig = ownerAccount.SignHash(digest);
         if (sig == null) {
             return null;
         }

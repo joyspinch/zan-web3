@@ -8,10 +8,10 @@ namespace Zan.Web3.Types;
 public class Account {
 
     public byte[] PrivateKey;     // 32 字节私钥
-    public byte[] PublicKeyRaw;   // 64 字节未压缩公钥 (X || Y)
+    public byte[]? PublicKeyRaw; // 64 字节未压缩公钥 (X || Y)
     public Address Address;       // 账户以太坊地址
 
-    public Account(byte[] privKey32) {
+    public Account(byte[]? privKey32) {
         // 本类有同名字段 `Address Address`，类内简单名 `Address` 被字段
         // 遮蔽（与 C# 同规则），对 Address 类型的静态成员访问必须用
         // 命名空间限定（ab8d12999 引入同名字段后，简单名写法编译断裂）。
@@ -34,12 +34,12 @@ public class Account {
     }
 
     // 从 32 字节私钥字节构建账户
-    public static Account FromPrivateKey(byte[] privKey32) {
+    public static Account? FromPrivateKey(byte[]? privKey32) {
         return new Account(privKey32);
     }
 
     // 从十六进制私钥字符串（带或不带 0x 前缀）构建账户
-    public static Account FromPrivateKeyHex(string hex) {
+    public static Account? FromPrivateKeyHex(string hex) {
         if (hex == null) { return null; }
         string clean = hex.Trim();
         if (clean.StartsWith("0x") || clean.StartsWith("0X")) {
@@ -61,14 +61,14 @@ public class Account {
     }
 
     // 对 32 字节哈希值进行纯 Secp256k1 ECDSA 签名
-    public Secp256k1Signature SignHash(byte[] hash32) {
+    public Secp256k1Signature? SignHash(byte[]? hash32) {
         return Secp256k1.Sign(hash32, PrivateKey);
     }
 
     // 符合以太坊 EIP-191 标准的个人文本消息签名 (Personal Sign)
     // 自动添加前缀 "\x19Ethereum Signed Message:\n" + len + message 并进行 Keccak-256 签名，
     // 输出包含 v (27 或 28) 的 65 字节十六进制签名串
-    public string SignMessage(string message) {
+    public string? SignMessage(string message) {
         if (message == null) { message = ""; }
         byte[] msgBytes = message.ToBytes();
         int msgLen = msgBytes.Length;
@@ -82,7 +82,7 @@ public class Account {
         if (msgLen > 0) { NativeMemory.Copy((nint)payload + (nint)pfxBytes.Length, (nint)msgBytes, msgLen); }
 
         byte[] hash = Keccak256.Hash(payload, payload.Length);
-        Secp256k1Signature sig = Secp256k1.Sign(hash, PrivateKey);
+        Secp256k1Signature? sig = Secp256k1.Sign(hash, PrivateKey);
         if (sig == null) { return null; }
 
         // 以太坊 Personal Sign 将恢复标识符转换为 27 或 28
@@ -160,32 +160,32 @@ public class Account {
         if (msgLen > 0) { NativeMemory.Copy((nint)payload + (nint)pfxBytes.Length, (nint)msgBytes, msgLen); }
         byte[] hash = Keccak256.Hash(payload, payload.Length);
 
-        Address recovered = Address.Recover(hash, sig);
+        Address? recovered = Address.Recover(hash, sig);
         if (recovered == null) { return false; }
         return recovered.Equals(expectedSigner);
     }
 
     // 对交易对象进行签名，输出可直接广播的 Raw Transaction 十六进制字符串
-    public string SignTransaction(Transaction tx) {
+    public string? SignTransaction(Transaction tx) {
         if (tx == null) { return null; }
         return tx.Sign(PrivateKey);
     }
 
     // 从 BIP-39 助记词与可选口令派生恢复账户 (默认第 0 个标准以太坊地址)
-    public static Account FromMnemonic(string mnemonic, string passphrase) {
+    public static Account? FromMnemonic(string mnemonic, string passphrase) {
         return Bip44.DeriveAccountFromMnemonic(mnemonic, passphrase, 0);
     }
 
     // 从 BIP-39 助记词、可选口令与子账户索引按照 BIP-44 标准路径 (m/44'/60'/0'/0/i) 派生恢复账户
-    public static Account FromMnemonic(string mnemonic, string passphrase, int accountIndex) {
+    public static Account? FromMnemonic(string mnemonic, string passphrase, int accountIndex) {
         return Bip44.DeriveAccountFromMnemonic(mnemonic, passphrase, accountIndex);
     }
 
     // 符合以太坊 EIP-712 标准的结构化类型数据签名 (DeFi 挂单/授权/Permit 规范)
-    public string SignTypedData(Eip712Domain domain, byte[] structHash32) {
+    public string? SignTypedData(Eip712Domain domain, byte[] structHash32) {
         if (domain == null || structHash32 == null) { return null; }
         byte[] hash = Eip712.HashTypedData(domain, structHash32);
-        Secp256k1Signature sig = Secp256k1.Sign(hash, PrivateKey);
+        Secp256k1Signature? sig = Secp256k1.Sign(hash, PrivateKey);
         if (sig == null) { return null; }
 
         byte[] compact = new byte[65];
@@ -221,7 +221,7 @@ public class Account {
         Secp256k1Signature sig = new Secp256k1Signature(r, s, v);
         byte[] hash = Eip712.HashTypedData(domain, structHash32);
 
-        Address recovered = Address.Recover(hash, sig);
+        Address? recovered = Address.Recover(hash, sig);
         if (recovered == null) { return false; }
         return recovered.Equals(expectedSigner);
     }

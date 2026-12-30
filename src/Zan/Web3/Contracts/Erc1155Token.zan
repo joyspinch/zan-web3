@@ -21,12 +21,12 @@ public class Erc1155Token {
     }
 
     // 查询指定代币 ID 的元数据 URI (uri(uint256))
-    public string Uri(BigInt id) {
+    public string? Uri(BigInt id) {
         byte[] args = Abi.EncodeUint256(id);
         return Contract.CallString("uri(uint256)", args);
     }
 
-    public string Uri(long id) {
+    public string? Uri(long id) {
         byte[] args = Abi.EncodeUint256(id);
         return Contract.CallString("uri(uint256)", args);
     }
@@ -61,7 +61,7 @@ public class Erc1155Token {
     }
 
     // 全局授权或撤销授权 (setApprovalForAll(address operator, bool approved))
-    public string SetApprovalForAll(Account signer, Address operatorAddr, bool approved) {
+    public string? SetApprovalForAll(Account signer, Address operatorAddr, bool approved) {
         byte[] opSlot = Abi.EncodeAddress(operatorAddr);
         byte[] appSlot = Abi.EncodeBool(approved);
         byte[] args = new byte[64];
@@ -80,7 +80,7 @@ public class Erc1155Token {
     }
 
     // 单代币安全转账 (safeTransferFrom(address from, address to, uint256 id, uint256 amount, bytes data))
-    public string SafeTransferFrom(
+    public string? SafeTransferFrom(
         Account signer,
         Address from,
         Address to,
@@ -134,7 +134,7 @@ public class Erc1155Token {
         );
     }
 
-    public string SafeTransferFrom(
+    public string? SafeTransferFrom(
         Account signer,
         Address from,
         Address to,

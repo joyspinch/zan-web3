@@ -38,7 +38,7 @@ public class Contract {
     }
 
     // 执行智能合约只读调用并获取原始十六进制响应 (eth_call)
-    public string CallRaw(string functionSignature, byte[] encodedArgs) {
+    public string? CallRaw(string functionSignature, byte[] encodedArgs) {
         byte[] calldata = BuildCalldata(functionSignature, encodedArgs);
         string calldataHex = "0x" + Hex.Encode(calldata, calldata.Length);
         return Client.Call(ContractAddress, calldataHex, "latest");
@@ -46,31 +46,31 @@ public class Contract {
 
     // 只读调用并反序列化为 uint256 大整数
     public BigInt CallUint256(string functionSignature, byte[] encodedArgs) {
-        string resHex = CallRaw(functionSignature, encodedArgs);
+        string? resHex = CallRaw(functionSignature, encodedArgs);
         return Abi.DecodeUint256(resHex);
     }
 
     // 只读调用并反序列化为 Address 地址
     public Address CallAddress(string functionSignature, byte[] encodedArgs) {
-        string resHex = CallRaw(functionSignature, encodedArgs);
+        string? resHex = CallRaw(functionSignature, encodedArgs);
         return Abi.DecodeAddress(resHex);
     }
 
     // 只读调用并反序列化为 bool 布尔值
     public bool CallBool(string functionSignature, byte[] encodedArgs) {
-        string resHex = CallRaw(functionSignature, encodedArgs);
+        string? resHex = CallRaw(functionSignature, encodedArgs);
         return Abi.DecodeBool(resHex);
     }
 
     // 只读调用并反序列化为 dynamic string 文本
-    public string CallString(string functionSignature, byte[] encodedArgs) {
-        string resHex = CallRaw(functionSignature, encodedArgs);
+    public string? CallString(string functionSignature, byte[] encodedArgs) {
+        string? resHex = CallRaw(functionSignature, encodedArgs);
         return Abi.DecodeString(resHex);
     }
 
     // 构造、离线签名并广播状态修改型合约交互交易 (EIP-1559 Type-2)
     // 返回节点接收确认后的交易哈希 (txHash)
-    public string SendTransaction(
+    public string? SendTransaction(
         Account signer,
         string functionSignature,
         byte[] encodedArgs,
@@ -101,7 +101,7 @@ public class Contract {
         tx.MaxPriorityFeePerGas = maxPriorityFee != null ? maxPriorityFee : EtherUnit.FromGwei(2);
 
         // 4. 账户离线 Secp256k1 签名
-        string rawTxHex = signer.SignTransaction(tx);
+        string? rawTxHex = signer.SignTransaction(tx);
         if (rawTxHex == null) {
             return null;
         }

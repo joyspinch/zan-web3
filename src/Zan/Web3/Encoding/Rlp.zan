@@ -31,7 +31,7 @@ public class Rlp {
         }
         int slot = plan.AllocSlot();
         int payloadLen = 0;
-        List<RlpItem> items = listItem.Items;
+        List<RlpItem>? items = listItem.Items;
         if (items != null) {
             int cnt = items.Count;
             for (int i = 0; i < cnt; i = i + 1) {
@@ -73,7 +73,7 @@ public class Rlp {
             NativeMemory.At<byte>(dp, (long)pos) = (byte)(0xf7 + lol);
             pos = WriteBigEndianLenPtr(dp, pos + 1, payloadLen, lol);
         }
-        List<RlpItem> items = listItem.Items;
+        List<RlpItem>? items = listItem.Items;
         int cnt = items != null ? items.Count : 0;
         for (int i = 0; i < cnt; i = i + 1) {
             RlpItem child = items[i];

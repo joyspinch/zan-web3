@@ -13,10 +13,10 @@ namespace Zan.Web3.Rpc;
 public class Web3Client {
 
     public string RpcUrl;
-    public string Host;
+    public string Host = "";
     public int Port;
     public bool UseTls;
-    public string Path;
+    public string Path = "";
     public IRpcTransport Transport;
 
     public string LastError = "";           // 记录最近一次 RPC 调用的服务端错误信息 (Revert / Insufficient funds 等)
@@ -112,7 +112,7 @@ public class Web3Client {
     }
 
     // 格式化以太坊 JSON-RPC QUANTITY 十六进制串（无多余前导零，零为 "0x0"）
-    private static string FormatQuantity(BigInt value) {
+    private static string? FormatQuantity(BigInt value) {
         if (value == null) { return "0x0"; }
         string raw = Hex.Encode(value.ToBytesBE(32), 32);
         int start = 0;
@@ -122,7 +122,7 @@ public class Web3Client {
         return "0x" + raw.Substring(start);
     }
 
-    private static JsonDoc TryParseObject(string jsonResponse) {
+    private static JsonDoc? TryParseObject(string jsonResponse) {
         if (jsonResponse == null || jsonResponse.Length == 0) { return null; }
         try {
             JsonDoc doc = JsonDoc.Parse(jsonResponse);
@@ -135,7 +135,7 @@ public class Web3Client {
         return null;
     }
 
-    private static string ExtractErrorFromDoc(JsonDoc doc) {
+    private static string ExtractErrorFromDoc(JsonDoc? doc) {
         if (doc == null) { return ""; }
         int errNode = doc.Get(doc.root, "error");
         if (errNode < 0 || doc.KindAt(errNode) == 0) { return ""; }
@@ -154,7 +154,7 @@ public class Web3Client {
         return "RPC Error";
     }
 
-    private static string ExtractResultFromDoc(JsonDoc doc) {
+    private static string ExtractResultFromDoc(JsonDoc? doc) {
         if (doc == null) { return ""; }
         int errNode = doc.Get(doc.root, "error");
         if (errNode >= 0 && doc.KindAt(errNode) != 0) {
@@ -179,10 +179,10 @@ public class Web3Client {
 
     private string SendPrebuiltRequest(string reqJson) {
         string respJson = Transport.Send(Host, Port, UseTls, Path, reqJson);
-        JsonDoc doc = TryParseObject(respJson);
-        LastError = ExtractErrorFromDoc(doc);
+        JsonDoc? doc = TryParseObject(respJson);
+        LastError = ExtractErrorFromDoc(doc!);
         if (LastError.Length > 0) { return ""; }
-        return ExtractResultFromDoc(doc);
+        return ExtractResultFromDoc(doc!);
     }
 
     private int NextRequestId() {
@@ -217,7 +217,7 @@ public class Web3Client {
 
     // 动态估算交易所需 GasLimit (eth_estimateGas)
     public long EstimateGas(Address from, Address to, string dataHex, BigInt value) {
-        string valHex = FormatQuantity(value);
+        string? valHex = FormatQuantity(value);
         string reqJson = JsonRpcBuilder.EstimateGas(
             from != null ? from : Address.Zero,
             to != null ? to : Address.Zero,
@@ -235,22 +235,22 @@ public class Web3Client {
     }
 
     // 执行智能合约只读调用 (eth_call)
-    public string Call(Address to, string dataHex, string blockTag) {
+    public string? Call(Address to, string dataHex, string blockTag) {
         return SendPrebuiltRequest(JsonRpcBuilder.Call(to, dataHex, blockTag, NextRequestId()));
     }
 
     // 广播已签名的原始交易十六进制字符串，返回交易哈希 (txHash)
-    public string SendRawTransaction(string rawTxHex) {
+    public string? SendRawTransaction(string rawTxHex) {
         return SendPrebuiltRequest(JsonRpcBuilder.SendRawTransaction(rawTxHex, NextRequestId()));
     }
 
     // 查询交易收据 (eth_getTransactionReceipt)
-    public TransactionReceipt GetTransactionReceipt(string txHash) {
+    public TransactionReceipt? GetTransactionReceipt(string txHash) {
         if (txHash == null || txHash.Length == 0) { return null; }
         string reqJson = JsonRpcBuilder.GetTransactionReceipt(txHash, NextRequestId());
         string respJson = Transport.Send(Host, Port, UseTls, Path, reqJson);
-        JsonDoc doc = TryParseObject(respJson);
-        LastError = ExtractErrorFromDoc(doc);
+        JsonDoc? doc = TryParseObject(respJson);
+        LastError = ExtractErrorFromDoc(doc!);
         if (doc == null) { return null; }
         int resNode = doc.Get(doc.root, "result");
         if (resNode < 0 || doc.KindAt(resNode) != 5) {
@@ -281,10 +281,10 @@ public class Web3Client {
     }
 
     // 轮询等待交易上链打包并返回回执 (生产必备)
-    public TransactionReceipt WaitForTransactionReceipt(string txHash, int maxRetries) {
+    public TransactionReceipt? WaitForTransactionReceipt(string txHash, int maxRetries) {
         int retries = maxRetries > 0 ? maxRetries : 30;
         for (int i = 0; i < retries; i = i + 1) {
-            TransactionReceipt receipt = GetTransactionReceipt(txHash);
+            TransactionReceipt? receipt = GetTransactionReceipt(txHash);
             if (receipt != null && receipt.BlockNumber > 0) {
                 return receipt;
             }
@@ -296,7 +296,7 @@ public class Web3Client {
     public BigInt CallErc20BalanceOf(Address tokenContract, Address account) {
         byte[] calldata = Abi.EncodeErc20BalanceOf(account);
         string calldataHex = "0x" + Hex.Encode(calldata, calldata.Length);
-        string resHex = Call(tokenContract, calldataHex, "latest");
+        string? resHex = Call(tokenContract, calldataHex, "latest");
         return Abi.DecodeUint256(resHex);
     }
 }

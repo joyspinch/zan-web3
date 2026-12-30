@@ -109,7 +109,7 @@ public class Abi {
     }
 
     // 辅助解析输入十六进制字符串为字节数组（零中间子串分配）
-    private static byte[] cleanHexToBytes(string hex) {
+    private static byte[] cleanHexToBytes(string? hex) {
         if (hex == null) { return new byte[0]; }
         int s = 0;
         int e = hex.Length;
@@ -149,7 +149,7 @@ public class Abi {
         return BigInt.FromBytesBE(slot, 32);
     }
 
-    public static BigInt DecodeUint256(string hex) {
+    public static BigInt DecodeUint256(string? hex) {
         return DecodeUint256(cleanHexToBytes(hex), 0);
     }
 
@@ -163,7 +163,7 @@ public class Abi {
         return Address.WrapOwned(raw);
     }
 
-    public static Address DecodeAddress(string hex) {
+    public static Address DecodeAddress(string? hex) {
         if (hex == null) { return Address.Zero; }
         int s = 0;
         int e = hex.Length;
@@ -192,7 +192,7 @@ public class Abi {
         return data[offset + 31] != 0;
     }
 
-    public static bool DecodeBool(string hex) {
+    public static bool DecodeBool(string? hex) {
         return DecodeBool(cleanHexToBytes(hex), 0);
     }
 
@@ -248,7 +248,7 @@ public class Abi {
         return strBytes;
     }
 
-    public static string DecodeString(string hex) {
+    public static string DecodeString(string? hex) {
         return DecodeString(cleanHexToBytes(hex), 0);
     }
 }

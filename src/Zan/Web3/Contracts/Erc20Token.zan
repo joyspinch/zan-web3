@@ -21,12 +21,12 @@ public class Erc20Token {
     }
 
     // 查询代币名称（如 "Tether USD"）
-    public string Name() {
+    public string? Name() {
         return Contract.CallString("name()", new byte[0]);
     }
 
     // 查询代币符号（如 "USDT"）
-    public string Symbol() {
+    public string? Symbol() {
         return Contract.CallString("symbol()", new byte[0]);
     }
 
@@ -59,7 +59,7 @@ public class Erc20Token {
     }
 
     // 签署并广播转账交易 (transfer(address to, uint256 amount))
-    public string Transfer(Account signer, Address recipient, BigInt amount) {
+    public string? Transfer(Account signer, Address recipient, BigInt amount) {
         byte[] addrSlot = Abi.EncodeAddress(recipient);
         byte[] amountSlot = Abi.EncodeUint256(amount);
         byte[] args = new byte[64];
@@ -77,7 +77,7 @@ public class Erc20Token {
         );
     }
 
-    public string Transfer(Account signer, Address recipient, long amount) {
+    public string? Transfer(Account signer, Address recipient, long amount) {
         byte[] addrSlot = Abi.EncodeAddress(recipient);
         byte[] amountSlot = Abi.EncodeUint256(amount);
         byte[] args = new byte[64];
@@ -96,7 +96,7 @@ public class Erc20Token {
     }
 
     // 签署并广播代币授权交易 (approve(address spender, uint256 amount))
-    public string Approve(Account signer, Address spender, BigInt amount) {
+    public string? Approve(Account signer, Address spender, BigInt amount) {
         byte[] spenderSlot = Abi.EncodeAddress(spender);
         byte[] amountSlot = Abi.EncodeUint256(amount);
         byte[] args = new byte[64];
@@ -114,7 +114,7 @@ public class Erc20Token {
         );
     }
 
-    public string Approve(Account signer, Address spender, long amount) {
+    public string? Approve(Account signer, Address spender, long amount) {
         byte[] spenderSlot = Abi.EncodeAddress(spender);
         byte[] amountSlot = Abi.EncodeUint256(amount);
         byte[] args = new byte[64];
@@ -133,7 +133,7 @@ public class Erc20Token {
     }
 
     // 签署并广播授权转账交易 (transferFrom(address from, address to, uint256 amount))
-    public string TransferFrom(Account signer, Address from, Address to, BigInt amount) {
+    public string? TransferFrom(Account signer, Address from, Address to, BigInt amount) {
         byte[] fromSlot = Abi.EncodeAddress(from);
         byte[] toSlot = Abi.EncodeAddress(to);
         byte[] amountSlot = Abi.EncodeUint256(amount);

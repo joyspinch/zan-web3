@@ -18,7 +18,7 @@ public class Bip32 {
     };
 
     // 纯 Zan 纯字节数组实现 HMAC-SHA512（分组大小 128 字节，输出 64 字节）
-    public static byte[] HmacSha512(byte[] key, int keyLen, byte[] data, int dataLen) {
+    public static byte[]? HmacSha512(byte[] key, int keyLen, byte[] data, int dataLen) {
         byte[] k0 = new byte[128];
         if (keyLen > 128) {
             string kStr = key;
@@ -55,7 +55,7 @@ public class Bip32 {
         return Sha512.Hash(outerStr, 128 + 64);
     }
 
-    private static bool IsAllZero32(byte[] b) {
+    private static bool IsAllZero32(byte[]? b) {
         if (b == null || b.Length < 32) { return true; }
         int acc = 0;
         for (int i = 0; i < 32; i = i + 1) {
@@ -76,10 +76,10 @@ public class Bip32 {
     }
 
     // 从助记词派生的 Seed（例如 64 字节）构建 BIP-32 根节点
-    public static ExtendedKey FromSeed(byte[] seed) {
+    public static ExtendedKey? FromSeed(byte[] seed) {
         if (seed == null || seed.Length < 16) { return null; }
         byte[] btcSeedKey = "Bitcoin seed".ToBytes();
-        byte[] iHash = HmacSha512(btcSeedKey, btcSeedKey.Length, seed, seed.Length);
+        byte[]? iHash = HmacSha512(btcSeedKey, btcSeedKey.Length, seed, seed.Length);
         if (iHash == null || iHash.Length < 64) { return null; }
 
         byte[] masterPriv = new byte[32];
@@ -96,7 +96,7 @@ public class Bip32 {
     }
 
     // 模 Secp256k1 曲线阶 n 的 256 位大数加法: res = (a + b) mod n
-    private static byte[] addModN(byte[] a, byte[] b) {
+    private static byte[]? addModN(byte[] a, byte[]? b) {
         byte[] sum = new byte[32];
         int carry = 0;
         for (int i = 31; i >= 0; i = i - 1) {
@@ -139,7 +139,7 @@ public class Bip32 {
     // 派生子密钥节点 (CKDpriv)
     // index: 子索引
     // hardened: 是否强化派生 (i >= 0x80000000)
-    public static ExtendedKey DeriveChild(ExtendedKey parent, int index, bool hardened) {
+    public static ExtendedKey? DeriveChild(ExtendedKey? parent, int index, bool hardened) {
         if (parent == null || parent.Key == null || parent.ChainCode == null || index < 0) {
             return null;
         }
@@ -163,7 +163,7 @@ public class Bip32 {
             dataLen = 37;
         } else {
             // 正常派生: parentPubKeyCompressed[33] || index[4] (大端序)
-            byte[] pubRaw64 = Secp256k1.GetPublicKeyRaw(parent.Key);
+            byte[]? pubRaw64 = Secp256k1.GetPublicKeyRaw(parent.Key);
             if (pubRaw64 == null) { return null; }
             byte[] pubComp = new byte[33];
             int lastY = pubRaw64[63] & 255;
@@ -183,7 +183,7 @@ public class Bip32 {
             dataLen = 37;
         }
 
-        byte[] iHash = HmacSha512(parent.ChainCode, 32, data, dataLen);
+        byte[]? iHash = HmacSha512(parent.ChainCode, 32, data, dataLen);
         if (iHash == null || iHash.Length < 64) { return null; }
 
         byte[] il = new byte[32];
@@ -195,14 +195,14 @@ public class Bip32 {
 
         // BIP-32: IL >= n 或 (IL + parent.Key) mod n == 0 非法
         if (IsGteCurveOrderN(il)) { return null; }
-        byte[] childKey = addModN(il, parent.Key);
+        byte[]? childKey = addModN(il, parent.Key);
         if (IsAllZero32(childKey)) { return null; }
 
         return new ExtendedKey(childKey, ir, parent.Depth + 1, (int)fullIndex);
     }
 
     // 根据 BIP-32 规范字符串路径从根节点逐级派生（如 "m/44'/60'/0'/0/0"）
-    public static ExtendedKey DerivePath(ExtendedKey root, string path) {
+    public static ExtendedKey? DerivePath(ExtendedKey root, string path) {
         if (root == null || path == null) { return null; }
         string p = path.Trim();
         if (p.StartsWith("m/") || p.StartsWith("M/")) {
@@ -210,7 +210,7 @@ public class Bip32 {
         }
 
         List<string> segments = p.Split('/');
-        ExtendedKey curr = root;
+        ExtendedKey? curr = root;
 
         for (int i = 0; i < segments.Count; i = i + 1) {
             string seg = segments[i].Trim();

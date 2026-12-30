@@ -14,7 +14,7 @@ public class JsonRpcBuilder {
             int seg = 0;
             for (int i = 0; i < n; i = i + 1) {
                 int c = s[i] & 255;
-                string esc = null;
+                string? esc = null;
                 if (c == 34) { esc = "\\\""; }
                 else if (c == 92) { esc = "\\\\"; }
                 else if (c == 10) { esc = "\\n"; }
@@ -74,7 +74,7 @@ public class JsonRpcBuilder {
     }
 
     // 预分配足额空间，单缓冲直写（不传出 byte[]，消除跨 LLVM 单元 ARC 引用计数）。
-    private static int WriteEscapedInto(byte[] buf, int pos, string s, bool ensureHexPrefix) {
+    private static int WriteEscapedInto(byte[] buf, int pos, string? s, bool ensureHexPrefix) {
         nint bp = (nint)buf;
         int n = s != null ? s.Length : 0;
         bool add0x = ensureHexPrefix && !(n >= 2 && (s[0] & 255) == 48 && ((s[1] & 255) == 120 || (s[1] & 255) == 88));
@@ -126,7 +126,7 @@ public class JsonRpcBuilder {
         return pos + 1;
     }
 
-    private static int EscapedMaxLen(string s) {
+    private static int EscapedMaxLen(string? s) {
         if (s == null) { return 4; }
         int n = s.Length;
         for (int i = 0; i < n; i = i + 1) {
@@ -245,7 +245,7 @@ public class JsonRpcBuilder {
         return EstimateGas(from, to, dataHex, "", id);
     }
 
-    public static string EstimateGas(Address from, Address to, string dataHex, string valueHex, int id) {
+    public static string EstimateGas(Address from, Address to, string dataHex, string? valueHex, int id) {
         string data = (dataHex != null && dataHex.Length > 0) ? dataHex : "0x";
         int vLen = valueHex != null ? valueHex.Length : 0;
         int cap = 224 + JsonRpcBuilder.EscapedMaxLen(data) + (vLen > 0 ? JsonRpcBuilder.EscapedMaxLen(valueHex) : 0);

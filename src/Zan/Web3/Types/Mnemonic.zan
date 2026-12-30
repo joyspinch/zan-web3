@@ -157,7 +157,7 @@ public class Mnemonic {
     }
 
     // 一步到位：从助记词与口令直接派生出可用的以太坊钱包账户
-    public static Account AccountFromMnemonic(string mnemonic, string passphrase) {
+    public static Account? AccountFromMnemonic(string mnemonic, string passphrase) {
         byte[] seed = MnemonicToSeed(mnemonic, passphrase);
         if (seed == null || seed.Length < 32) {
             return null;

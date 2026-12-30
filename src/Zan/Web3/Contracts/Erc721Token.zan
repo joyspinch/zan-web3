@@ -21,12 +21,12 @@ public class Erc721Token {
     }
 
     // 查询 NFT 集合名称
-    public string Name() {
+    public string? Name() {
         return Contract.CallString("name()", new byte[0]);
     }
 
     // 查询 NFT 集合代币符号
-    public string Symbol() {
+    public string? Symbol() {
         return Contract.CallString("symbol()", new byte[0]);
     }
 
@@ -48,12 +48,12 @@ public class Erc721Token {
     }
 
     // 查询指定 TokenId 的元数据 URI (通常指向 IPFS 或 HTTP JSON 元数据)
-    public string TokenURI(BigInt tokenId) {
+    public string? TokenURI(BigInt tokenId) {
         byte[] args = Abi.EncodeUint256(tokenId);
         return Contract.CallString("tokenURI(uint256)", args);
     }
 
-    public string TokenURI(long tokenId) {
+    public string? TokenURI(long tokenId) {
         byte[] args = Abi.EncodeUint256(tokenId);
         return Contract.CallString("tokenURI(uint256)", args);
     }
@@ -80,7 +80,7 @@ public class Erc721Token {
     }
 
     // 单个 NFT 转移授权 (approve(address to, uint256 tokenId))
-    public string Approve(Account signer, Address to, BigInt tokenId) {
+    public string? Approve(Account signer, Address to, BigInt tokenId) {
         byte[] toSlot = Abi.EncodeAddress(to);
         byte[] idSlot = Abi.EncodeUint256(tokenId);
         byte[] args = new byte[64];
@@ -98,7 +98,7 @@ public class Erc721Token {
         );
     }
 
-    public string Approve(Account signer, Address to, long tokenId) {
+    public string? Approve(Account signer, Address to, long tokenId) {
         byte[] toSlot = Abi.EncodeAddress(to);
         byte[] idSlot = Abi.EncodeUint256(tokenId);
         byte[] args = new byte[64];
@@ -117,7 +117,7 @@ public class Erc721Token {
     }
 
     // 全局授权或撤销授权 (setApprovalForAll(address operator, bool approved))
-    public string SetApprovalForAll(Account signer, Address operatorAddr, bool approved) {
+    public string? SetApprovalForAll(Account signer, Address operatorAddr, bool approved) {
         byte[] opSlot = Abi.EncodeAddress(operatorAddr);
         byte[] appSlot = Abi.EncodeBool(approved);
         byte[] args = new byte[64];
@@ -136,7 +136,7 @@ public class Erc721Token {
     }
 
     // 转移 NFT (transferFrom(address from, address to, uint256 tokenId))
-    public string TransferFrom(Account signer, Address from, Address to, BigInt tokenId) {
+    public string? TransferFrom(Account signer, Address from, Address to, BigInt tokenId) {
         byte[] fromSlot = Abi.EncodeAddress(from);
         byte[] toSlot = Abi.EncodeAddress(to);
         byte[] idSlot = Abi.EncodeUint256(tokenId);
@@ -156,7 +156,7 @@ public class Erc721Token {
         );
     }
 
-    public string TransferFrom(Account signer, Address from, Address to, long tokenId) {
+    public string? TransferFrom(Account signer, Address from, Address to, long tokenId) {
         byte[] fromSlot = Abi.EncodeAddress(from);
         byte[] toSlot = Abi.EncodeAddress(to);
         byte[] idSlot = Abi.EncodeUint256(tokenId);

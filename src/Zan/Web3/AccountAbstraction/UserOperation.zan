@@ -40,7 +40,7 @@ public class UserOperation {
 
     // 根据 EIP-4337 标准规范计算待签名散列 (GetUserOpHash)
     // 算法: keccak256( abi.encode( keccak256(packUserOp), entryPoint, chainId ) )
-    public byte[] GetUserOpHash(Address entryPoint, long chainId) {
+    public byte[]? GetUserOpHash(Address entryPoint, long chainId) {
         Address ep = entryPoint != null ? entryPoint : Address.Parse(DefaultEntryPoint);
 
         // 1. 打包 10 个基本字段 (320 字节)
@@ -104,13 +104,13 @@ public class UserOperation {
     }
 
     // 使用账户私钥对 UserOp 进行签名并填充 Signature 字段
-    public string Sign(Account signer, Address entryPoint, long chainId) {
+    public string? Sign(Account signer, Address entryPoint, long chainId) {
         if (signer == null || signer.PrivateKey == null) {
             return null;
         }
 
-        byte[] opHash = GetUserOpHash(entryPoint, chainId);
-        Secp256k1Signature sig = signer.SignHash(opHash);
+        byte[]? opHash = GetUserOpHash(entryPoint, chainId);
+        Secp256k1Signature? sig = signer.SignHash(opHash);
         if (sig == null) {
             return null;
         }

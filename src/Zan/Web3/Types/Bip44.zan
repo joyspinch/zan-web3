@@ -12,13 +12,13 @@ public class Bip44 {
 
     // 从 BIP-39 Seed 派生指定索引的以太坊账户
     // 派生路径: m/44'/60'/0'/0/{accountIndex}
-    public static Account DeriveAccount(byte[] seed, int accountIndex) {
+    public static Account? DeriveAccount(byte[] seed, int accountIndex) {
         if (seed == null) { return null; }
-        ExtendedKey root = Bip32.FromSeed(seed);
+        ExtendedKey? root = Bip32.FromSeed(seed);
         if (root == null) { return null; }
 
         string path = "m/44'/60'/0'/0/" + accountIndex.ToString();
-        ExtendedKey child = Bip32.DerivePath(root, path);
+        ExtendedKey? child = Bip32.DerivePath(root, path);
         if (child == null || child.Key == null) {
             return null;
         }
@@ -27,7 +27,7 @@ public class Bip44 {
     }
 
     // 从助记词直接派生指定索引的标准以太坊 HD 账户
-    public static Account DeriveAccountFromMnemonic(string mnemonic, string passphrase, int accountIndex) {
+    public static Account? DeriveAccountFromMnemonic(string mnemonic, string passphrase, int accountIndex) {
         byte[] seed = Mnemonic.MnemonicToSeed(mnemonic, passphrase);
         if (seed == null) { return null; }
         return DeriveAccount(seed, accountIndex);

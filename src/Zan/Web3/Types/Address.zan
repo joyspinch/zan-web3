@@ -95,7 +95,7 @@ public class Address {
     }
 
     // 从 64 字节未压缩公钥原始坐标 (X || Y) 派生以太坊地址
-    public static Address FromPublicKey(byte[] pubKeyRaw64) {
+    public static Address FromPublicKey(byte[]? pubKeyRaw64) {
         if (pubKeyRaw64 == null || pubKeyRaw64.Length != 64) {
             return Zero;
         }
@@ -107,7 +107,7 @@ public class Address {
 
     // 从 32 字节私钥直接派生以太坊地址
     public static Address FromPrivateKey(byte[] privKey32) {
-        byte[] pub = Secp256k1.GetPublicKeyRaw(privKey32);
+        byte[]? pub = Secp256k1.GetPublicKeyRaw(privKey32);
         if (pub == null) { return Zero; }
         return FromPublicKey(pub);
     }
@@ -232,8 +232,8 @@ public class Address {
     }
 
     // 以太坊核心原语 ecrecover: 从 32 字节哈希与 Secp256k1 签名中直接恢复以太坊地址
-    public static Address Recover(byte[] hash32, Secp256k1Signature sig) {
-        byte[] pub = Secp256k1.RecoverPublicKey(hash32, sig);
+    public static Address? Recover(byte[] hash32, Secp256k1Signature sig) {
+        byte[]? pub = Secp256k1.RecoverPublicKey(hash32, sig);
         if (pub == null) { return null; }
         return FromPublicKey(pub);
     }

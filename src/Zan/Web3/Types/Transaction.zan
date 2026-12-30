@@ -23,7 +23,7 @@ public class Transaction {
     public BigInt GasPrice;                      // 经典 Legacy 交易 Gas 单价 (Wei，BSC / 老链使用)
     public bool IsLegacy = false;                // 是否为 EIP-155 传统 Type-0 交易 (BSC, TRON, HECO 等强制要求)
     public long GasLimit = 21000;                // Gas 消耗上限 (标准转账为 21000)
-    public Address To;                           // 目标接收方地址
+    public Address? To; // 目标接收方地址
     public BigInt Value;                         // 转账金额 (Wei)
     public byte[] Data;                          // 合约调用 Calldata (无则为空数组)
 
@@ -112,7 +112,7 @@ public class Transaction {
     }
 
     // 计算 EIP-1559 交易待签名的 32 字节 Keccak-256 哈希值
-    public byte[] GetSigningHash() {
+    public byte[]? GetSigningHash() {
         List<RlpItem> items = buildUnsignedItems(9);
         byte[] rlpEncoded = Rlp.Encode(RlpItem.FromList(items));
 
@@ -128,7 +128,7 @@ public class Transaction {
 
     // 计算 EIP-155 经典交易 (Type-0) 待签名的 32 字节 Keccak-256 哈希值
     // 待签结构: rlp([nonce, gasPrice, gasLimit, to, value, data, chainId, 0, 0])
-    public byte[] GetLegacySigningHash() {
+    public byte[]? GetLegacySigningHash() {
         List<RlpItem> items = new List<RlpItem>();
         items.Reserve(9);
         items.Add(RlpItem.FromLong(Nonce));
@@ -154,11 +154,11 @@ public class Transaction {
     }
 
     // 签署 EIP-155 传统交易 (Type-0，广泛用于 BSC、TRON EVM 及传统合约链)
-    public string SignLegacy(byte[] privKey32) {
+    public string? SignLegacy(byte[] privKey32) {
         if (privKey32 == null || privKey32.Length != 32) { return null; }
 
-        byte[] signingHash = GetLegacySigningHash();
-        Secp256k1Signature sig = Secp256k1.Sign(signingHash, privKey32);
+        byte[]? signingHash = GetLegacySigningHash();
+        Secp256k1Signature? sig = Secp256k1.Sign(signingHash, privKey32);
         if (sig == null) { return null; }
 
         List<RlpItem> signedItems = new List<RlpItem>();
@@ -188,14 +188,14 @@ public class Transaction {
     }
 
     // 使用发送方私钥对该交易进行离线签名，生成可直接在以太坊网络广播的 Raw Transaction 十六进制字符串
-    public string Sign(byte[] privKey32) {
+    public string? Sign(byte[] privKey32) {
         if (privKey32 == null || privKey32.Length != 32) { return null; }
         if (IsLegacy) {
             return SignLegacy(privKey32);
         }
 
-        byte[] signingHash = GetSigningHash();
-        Secp256k1Signature sig = Secp256k1.Sign(signingHash, privKey32);
+        byte[]? signingHash = GetSigningHash();
+        Secp256k1Signature? sig = Secp256k1.Sign(signingHash, privKey32);
         if (sig == null) { return null; }
 
         // 构造包含签名的完整 12 字段列表

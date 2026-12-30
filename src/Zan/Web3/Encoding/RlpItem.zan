@@ -16,7 +16,7 @@ public class RlpItem {
 
     public RlpType Type;
     public byte[] RawBytes;
-    public List<RlpItem> Items;
+    public List<RlpItem>? Items;
 
     public RlpItem(byte[] bytes) {
         Type = RlpType.Bytes;
@@ -24,7 +24,7 @@ public class RlpItem {
         Items = null;
     }
 
-    public RlpItem(List<RlpItem> list) {
+    public RlpItem(List<RlpItem>? list) {
         Type = RlpType.List;
         RawBytes = RlpItem.EmptyBytes();
         Items = list != null ? list : new List<RlpItem>();
@@ -64,7 +64,7 @@ public class RlpItem {
         return new RlpItem(b);
     }
 
-    public static RlpItem FromList(List<RlpItem> list) {
+    public static RlpItem FromList(List<RlpItem>? list) {
         return new RlpItem(list);
     }
 }

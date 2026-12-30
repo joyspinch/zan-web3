@@ -31,13 +31,13 @@ public class EventLogDecoder {
     }
 
     // 计算任意事件签名的 Topic[0] 散列（例如 "Transfer(address,address,uint256)"）
-    public static string GetEventTopic0(string signature) {
+    public static string? GetEventTopic0(string signature) {
         if (signature == null) { return ""; }
         return "0x" + Keccak256.HashHex(signature);
     }
 
     // 从 32 字节 Topic 十六进制字符串中解码以太坊地址（取低 20 字节，即跳过前 24 个十六进制字符）
-    public static Address TopicToAddress(string topicHex) {
+    public static Address? TopicToAddress(string topicHex) {
         if (topicHex == null) { return Address.Zero; }
         int s = 0;
         int e = topicHex.Length;
@@ -57,7 +57,7 @@ public class EventLogDecoder {
     }
 
     // 解码 ERC-20 Transfer 事件日志
-    public static Erc20TransferEvent DecodeTransfer(EventLog log) {
+    public static Erc20TransferEvent? DecodeTransfer(EventLog log) {
         if (log == null || log.Topics == null || log.Topics.Count < 3) {
             return null;
         }
@@ -67,15 +67,15 @@ public class EventLogDecoder {
             return null;
         }
 
-        Address from = TopicToAddress(log.Topics[1]);
-        Address to = TopicToAddress(log.Topics[2]);
+        Address? from = TopicToAddress(log.Topics[1]);
+        Address? to = TopicToAddress(log.Topics[2]);
         BigInt value = Abi.DecodeUint256(log.Data, 0);
 
         return new Erc20TransferEvent(from, to, value);
     }
 
     // 解码 ERC-20 Approval 事件日志
-    public static Erc20ApprovalEvent DecodeApproval(EventLog log) {
+    public static Erc20ApprovalEvent? DecodeApproval(EventLog log) {
         if (log == null || log.Topics == null || log.Topics.Count < 3) {
             return null;
         }
@@ -84,8 +84,8 @@ public class EventLogDecoder {
             return null;
         }
 
-        Address owner = TopicToAddress(log.Topics[1]);
-        Address spender = TopicToAddress(log.Topics[2]);
+        Address? owner = TopicToAddress(log.Topics[1]);
+        Address? spender = TopicToAddress(log.Topics[2]);
         BigInt value = Abi.DecodeUint256(log.Data, 0);
 
         return new Erc20ApprovalEvent(owner, spender, value);

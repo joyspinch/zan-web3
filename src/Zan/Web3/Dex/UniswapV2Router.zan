@@ -66,7 +66,7 @@ public class UniswapV2Router {
             }
         }
 
-        string resHex = Contract.CallRaw("getAmountsOut(uint256,address[])", args);
+        string? resHex = Contract.CallRaw("getAmountsOut(uint256,address[])", args);
         if (resHex == null || resHex.Length == 0) {
             return new List<BigInt>();
         }
@@ -109,7 +109,7 @@ public class UniswapV2Router {
 
     // 签署并广播代币互兑交易
     // swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, address[] path, address to, uint256 deadline)
-    public string SwapExactTokensForTokens(
+    public string? SwapExactTokensForTokens(
         Account signer,
         BigInt amountIn,
         BigInt amountOutMin,
