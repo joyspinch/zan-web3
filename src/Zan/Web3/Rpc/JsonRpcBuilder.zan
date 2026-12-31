@@ -32,12 +32,12 @@ public class JsonRpcBuilder {
                     esc = System.Text.Encoding.UTF8.GetString(u);
                 }
                 if (esc != null) {
-                    if (i > seg) { sb.Append(s.Substring(seg, i - seg)); }
+                    if (i > seg) { sb.Append(new StringView((nint)s + (nint)seg, i - seg)); }
                     sb.Append(esc);
                     seg = i + 1;
                 }
             }
-            if (n > seg) { sb.Append(s.Substring(seg, n - seg)); }
+            if (n > seg) { sb.Append(new StringView((nint)s + (nint)seg, n - seg)); }
         }
         sb.Append("\"");
     }
