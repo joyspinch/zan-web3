@@ -9,7 +9,7 @@ using Zan.Ai;
 using Zan.Ai.Mcp;
 using Zan.Web3.Encoding;
 using Zan.Web3.Types;
-using Zan.Office.Collab.Net;
+using Zan.Security.Cryptography;
 
 class Program {
     static void Main() {
@@ -87,11 +87,11 @@ class Program {
         string heavyKs = "{\"version\":3,\"crypto\":{\"cipher\":\"aes-128-ctr\",\"ciphertext\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"cipherparams\":{\"iv\":\"00000000000000000000000000000000\"},\"kdf\":\"pbkdf2\",\"kdfparams\":{\"c\":5000000,\"dklen\":32,\"prf\":\"hmac-sha256\",\"salt\":\"00112233445566778899aabbccddeeff\"},\"mac\":\"0000000000000000000000000000000000000000000000000000000000000000\"}}";
         Console.WriteLine("ks_heavy_kdf=" + (KeystoreV3.Decrypt(heavyKs, "pw") == null ? "rejected" : "bad"));
 
-        // 7. CollabJwt: reject deeply nested JSON payload
+        // 7. Jwt: reject deeply nested JSON payload (> JsonDoc.MaxDepth)
         StringBuilder deepJwt = new StringBuilder();
-        for (int i = 0; i < 70; i = i + 1) { deepJwt.Append("{\"a\":"); }
+        for (int i = 0; i < 520; i = i + 1) { deepJwt.Append("{\"a\":"); }
         deepJwt.Append("1");
-        for (int i = 0; i < 70; i = i + 1) { deepJwt.Append("}"); }
-        Console.WriteLine("jwt_deep=" + (CollabJwt.SignHs256(deepJwt.ToString(), "secret-key") == "" ? "rejected" : "bad"));
+        for (int i = 0; i < 520; i = i + 1) { deepJwt.Append("}"); }
+        Console.WriteLine("jwt_deep=" + (Jwt.CreateHs256(deepJwt.ToString(), "secret-key") == "" ? "rejected" : "bad"));
     }
 }
