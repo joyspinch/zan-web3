@@ -130,7 +130,7 @@ class Program {
         string pass = "ZanWeb3StrongSecret@2026";
         string keystoreJson = KeystoreV3.Encrypt(account, pass, 2048);
         if (keystoreJson != null) {
-            Console.WriteLine("keystore json contains version 3: " + (keystoreJson.IndexOf("\"version\": 3") >= 0).ToString());
+            Console.WriteLine("keystore json contains version 3: " + (keystoreJson.IndexOf("\"version\":3") >= 0 || keystoreJson.IndexOf("\"version\": 3") >= 0).ToString());
             Account decryptedAcc = KeystoreV3.Decrypt(keystoreJson, pass);
             if (decryptedAcc != null) {
                 Console.WriteLine("keystore decrypt matches: " + account.Address.Equals(decryptedAcc.Address).ToString());
